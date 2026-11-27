@@ -1,0 +1,24 @@
+{
+  "name": "Echo Of Time: Empire Atlas & Quiz",
+  "short_name": "Echo Of Time",
+  "description": "Explore 60 legendary historical empires on an interactive 3D Globe and test your knowledge across 6 history quiz modes.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060a14",
+  "theme_color": "#060a14",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
