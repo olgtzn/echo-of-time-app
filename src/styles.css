@@ -207,8 +207,11 @@ button:active:not(:disabled) {
 }
 
 .phone-frame .atlas-layout {
-  grid-template-columns: 1fr;
-  padding: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .phone-frame .empire-sidebar {
@@ -555,6 +558,7 @@ button:active:not(:disabled) {
   .desktop-nav {
     display: none;
   }
+
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -824,10 +828,21 @@ button:active:not(:disabled) {
   gap: 6px;
 }
 
-.guide-info-card.c-blue { border-top-color: #38bdf8; }
-.guide-info-card.c-emerald { border-top-color: #34d399; }
-.guide-info-card.c-amber { border-top-color: #fbbf24; }
-.guide-info-card.c-purple { border-top-color: #c084fc; }
+.guide-info-card.c-blue {
+  border-top-color: #38bdf8;
+}
+
+.guide-info-card.c-emerald {
+  border-top-color: #34d399;
+}
+
+.guide-info-card.c-amber {
+  border-top-color: #fbbf24;
+}
+
+.guide-info-card.c-purple {
+  border-top-color: #c084fc;
+}
 
 .guide-info-card h5 {
   font-size: 14px;
@@ -1072,17 +1087,46 @@ button:active:not(:disabled) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 9px 14px;
   flex-wrap: wrap;
 }
 
+.atlas-quick-row,
 .compare-select-row {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
   font-weight: 600;
+  min-width: 0;
+}
+
+.atlas-quick-row select {
+  background: var(--bg-panel-2);
+  color: var(--text);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  outline: none;
+  min-width: 0;
+  flex: 1;
+}
+
+.jump-search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  color: #38bdf8;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .compare-select-row select {
@@ -1093,6 +1137,8 @@ button:active:not(:disabled) {
   padding: 5px 10px;
   font-size: 12.5px;
   outline: none;
+  min-width: 0;
+  flex: 1;
 }
 
 .compare-stats-chip {
@@ -1384,7 +1430,7 @@ button:active:not(:disabled) {
 
 @media (max-width: 920px) {
   .atlas-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .stats-grid {
@@ -2300,6 +2346,16 @@ button:active:not(:disabled) {
   align-items: flex-start;
 }
 
+.pro-perks li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.pro-perks li span {
+  flex: 1;
+  min-width: 0;
+}
+
 .ad-tag {
   font-size: 10.5px;
   font-weight: 800;
@@ -2343,7 +2399,8 @@ button:active:not(:disabled) {
 /* =========================================================================
    FINAL MOBILE & PHONE-FRAME OVERRIDES (PLACED AT END FOR CASCADE PRIORITY)
    ========================================================================= */
-html, body {
+html,
+body {
   max-width: 100vw;
   overflow-x: hidden;
 }
@@ -2355,7 +2412,9 @@ html, body {
 
 @media (max-width: 760px) {
   .app-shell {
-    padding-bottom: 72px;
+    padding-bottom: 86px;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
 
   .app-header {
@@ -2408,45 +2467,69 @@ html, body {
 
   .atlas-layout,
   .main-quiz {
-    padding: 8px 10px;
+    padding: 8px 10px 20px;
     gap: 10px;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .atlas-main,
+  .empire-sidebar,
+  .empire-detail,
+  .compare-toolbar,
+  .timeline-bar,
+  .map-card-shell,
+  .card,
+  .search-box,
+  .detail-body {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .empire-sidebar {
     order: 2;
-    max-height: 320px;
+    max-height: 360px;
   }
 
-  /* Docked Map Toolbar & Pure Unobstructed 3D Globe */
+  /* Docked Map Toolbar — 2 Clean Rows on Mobile so Empire Names Never Truncate */
   .map-dock-bar {
-    padding: 6px 8px;
+    padding: 6px 9px;
     gap: 5px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+  }
+
+  .map-dock-title {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
   }
 
   .map-year-pill {
-    font-size: 9.5px;
-    padding: 2px 6px;
+    font-size: 10px;
+    padding: 2px 7px;
     flex-shrink: 0;
   }
 
   .map-empire-label {
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .map-dock-btns {
-    gap: 4px;
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
   }
 
   .map-ctrl-btn {
-    height: 26px;
-    min-width: 26px;
-    padding: 0 6px;
-    font-size: 10.5px;
+    height: 28px;
+    min-width: 30px;
+    padding: 0 8px;
+    font-size: 11px;
     border-radius: 7px;
   }
 
@@ -2486,16 +2569,87 @@ html, body {
   }
 
   .quiz-stats-bar {
-    gap: 6px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    gap: 5px;
+    flex-wrap: wrap;
   }
 
   .stat-chip {
-    padding: 4px 9px;
-    font-size: 11px;
+    padding: 4px 8px;
+    font-size: 10.5px;
     flex-shrink: 0;
+  }
+
+  /* Compact Single-Screen Bigger or Smaller Duel on Mobile */
+  .bigger-arena {
+    padding: 11px 12px;
+    gap: 8px;
+  }
+
+  .bigger-header h3 {
+    font-size: 15px;
+  }
+
+  .bigger-header span {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .bigger-cards {
+    gap: 6px !important;
+  }
+
+  .duel-card {
+    padding: 10px 12px;
+    gap: 3px;
+    border-radius: 13px;
+  }
+
+  .duel-card h4 {
+    font-size: 15.5px;
+    line-height: 1.2;
+  }
+
+  .duel-area-big {
+    font-size: 21px;
+    margin: 2px 0;
+  }
+
+  .vs-circle {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+    margin: -2px auto;
+  }
+
+  .bigger-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .bigger-btns .btn-vibrant {
+    padding: 9px 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .admob-banner {
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .admob-banner span {
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .admob-banner button {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 6px 10px;
+    font-size: 11px;
   }
 
   .quiz-card {
@@ -2545,25 +2699,65 @@ html, body {
 
   .compare-toolbar {
     padding: 8px 10px;
+    gap: 7px;
   }
 
+  .atlas-quick-row,
   .compare-select-row {
     width: 100%;
     justify-content: space-between;
+    gap: 6px;
   }
 
+  .atlas-quick-row span:first-of-type,
+  .compare-select-row span:first-of-type {
+    font-size: 11.5px;
+    flex-shrink: 0;
+  }
+
+  .atlas-quick-row select,
   .compare-select-row select {
-    max-width: 55%;
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+    padding: 5px 8px;
   }
 
   .timeline-bar {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 7px;
     padding: 9px 10px;
   }
 
+  .slider-wrap {
+    min-width: 0;
+  }
+
+  .slider-labels {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 10.5px;
+  }
+
+  .slider-labels strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .step-btn {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
   .autoplay-btn {
-    padding: 6px 10px;
-    font-size: 11.5px;
+    padding: 6px 9px;
+    font-size: 11px;
+    flex-shrink: 0;
   }
 
   .rank-hero {

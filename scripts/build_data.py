@@ -87,7 +87,7 @@ EMPIRES_SPEC = [
     # --- 20 AD / XP UNLOCKABLE EMPIRES ---
     {"id": "parthian", "tier": "ad", "name": "Parthian Empire", "region": "Middle East & Turkic", "file": "hist_300.geojson", "match": ["parthian empire"], "peakYear": -80, "era": "247 BC – 224 AD", "capital": "Ctesiphon / Ecbatana", "capitalCoords": [44.58, 33.09], "ruler": "Mithridates II", "rulerTitle": "Master of the Parthian Shot", "rarity": "Rare", "areaNum": 2.8, "areaMkm2": "2.8M km²", "color": "#F97316", "hook": "HORSE ARCHERS WHO CRUSHED CRASSUS'S ROMAN LEGIONS AT CARRHAE.", "story": "Controlled the heart of the Silk Road for nearly five centuries with cataphract knights and feigned-retreat archery.", "fall": "Overthrown in 224 AD by Ardashir I, founder of the Sasanian Empire."},
     {"id": "gupta", "tier": "ad", "name": "Gupta Empire", "region": "Asia", "file": "hist_400.geojson", "match": ["gupta empire"], "peakYear": 400, "era": "319 AD – 550 AD", "capital": "Pataliputra", "capitalCoords": [85.14, 25.60], "ruler": "Chandragupta II", "rulerTitle": "Patron of India's Golden Age", "rarity": "Epic", "areaNum": 3.5, "areaMkm2": "3.5M km²", "color": "#FACC15", "hook": "GAVE THE WORLD DECIMAL NUMBERS, THE DIGIT ZERO & CHESS.", "story": "Mathematician Aryabhata calculated pi and Earth's rotation during Gupta India's golden age of science and art.", "fall": "Shattered by Alchon Hun invasions in the 6th century."},
-    {"id": "hunnic", "tier": "ad", "name": "Hunnic Empire (Attila)", "region": "Europe & Britain", "file": "hist_400.geojson", "match": ["hunnic empire"], "peakYear": 450, "era": "370 AD – 469 AD", "capital": "Pannonian Court", "capitalCoords": [20.14, 46.25], "ruler": "Attila the Hun", "rulerTitle": "Scourge of Both Roman Empires", "rarity": "Legendary", "areaNum": 4.0, "areaMkm2": "4.0M km²", "color": "#B91C1C", "hook": "FORCED BOTH CONSTANTINOPLE AND ROME TO PAY GOLD TRIBUTE.", "story": "Nomadic composite-bow cavalry swept from the Eurasian steppe to the Hungarian plain, shaking the Roman world.", "fall": "Collapsed rapidly after Attila's death in 453 AD and the Battle of Nedao."},
+    {"id": "hunnic", "tier": "ad", "name": "Hunnic Empire (Attila)", "region": "Europe & Britain", "file": "hist_400.geojson", "match": ["hunnic empire"], "extraCodes": ["hu", "sk", "at", "rs"], "peakYear": 450, "era": "370 AD – 469 AD", "capital": "Pannonian Court", "capitalCoords": [20.14, 46.25], "ruler": "Attila the Hun", "rulerTitle": "Scourge of Both Roman Empires", "rarity": "Legendary", "areaNum": 4.0, "areaMkm2": "4.0M km²", "color": "#B91C1C", "hook": "FORCED BOTH CONSTANTINOPLE AND ROME TO PAY GOLD TRIBUTE.", "story": "Nomadic composite-bow cavalry swept from the Eurasian steppe to the Hungarian plain, shaking the Roman world.", "fall": "Collapsed rapidly after Attila's death in 453 AD and the Battle of Nedao."},
     {"id": "gokturk", "tier": "ad", "name": "First Göktürk Khaganate", "region": "Middle East & Turkic", "fallbackCodes": ["mn", "kz", "uz", "kg", "tj", "tm"], "peakYear": 576, "era": "552 AD – 603 AD", "capital": "Ötüken", "capitalCoords": [101.50, 47.50], "ruler": "Bumin & Istämi Khagan", "rulerTitle": "Heavenly Khagan of Ötüken", "rarity": "Legendary", "areaNum": 6.0, "areaMkm2": "6.0M km²", "color": "#0EA5E9", "hook": "FIRST REALM TO CARRY THE NAME 'TÜRK' FROM MANCHURIA TO THE BLACK SEA.", "story": "Master ironworkers of the Altai Mountains who allied with Byzantium, controlled the Silk Road, and carved the Orkhon inscriptions.", "fall": "Split into Eastern and Western Turkic Khaganates amid Tang diplomatic pressure."},
     {"id": "sasanian", "tier": "ad", "name": "Sasanian Persian Empire", "region": "Middle East & Turkic", "file": "hist_600.geojson", "match": ["sasanian empire", "sasanian dependencies"], "peakYear": 620, "era": "224 AD – 651 AD", "capital": "Ctesiphon", "capitalCoords": [44.58, 33.09], "ruler": "Khosrow I Anushirvan", "rulerTitle": "Immortal-Souled Shahanshah", "rarity": "Rare", "areaNum": 3.5, "areaMkm2": "3.5M km²", "color": "#D97706", "hook": "PRE-ISLAMIC IRAN'S GRANDEST ARCHITECTURAL & MILITARY RENAISSANCE.", "story": "Built the giant Taq Kasra archway and rivaled Byzantium from Syria to Yemen.", "fall": "Collapsed in 651 AD following the early Muslim conquests."},
     {"id": "cordoba", "tier": "ad", "name": "Caliphate of Córdoba", "region": "Europe & Britain", "file": "hist_1000.geojson", "match": ["caliphate of córdoba", "emirate of córdoba"], "peakYear": 990, "era": "929 AD – 1031 AD", "capital": "Córdoba", "capitalCoords": [-4.78, 37.88], "ruler": "Abd al-Rahman III", "rulerTitle": "Caliph of Al-Andalus", "rarity": "Epic", "areaNum": 0.6, "areaMkm2": "0.6M km²", "color": "#10B981", "hook": "STREETLIGHTS, PAVED AVENUES & 400,000 BOOKS IN MEDIEVAL SPAIN.", "story": "Al-Andalus made Córdoba Europe's most dazzling intellectual hub of libraries, surgery, irrigation, and coexistence.", "fall": "Fractured into rival taifa kingdoms after civil war (Fitna of al-Andalus) in 1031."},
@@ -161,6 +161,11 @@ for spec in EMPIRES_SPEC:
                 if not g.is_empty:
                     polys.append(g)
 
+    if "extraCodes" in spec:
+        for c in spec["extraCodes"]:
+            if c in modern_shapes:
+                polys.append(modern_shapes[c][1])
+
     if not polys:
         print(f"WARNING: No polygons matched for {spec['id']}")
         continue
@@ -171,9 +176,9 @@ for spec in EMPIRES_SPEC:
     modern_hits = []
     for code, (cname, cgeom) in modern_shapes.items():
         inter = cgeom.intersection(merged).area
-        if inter <= 0.03:
+        if inter <= 0.08:
             continue
-        if inter < 0.5 and (inter / max(cgeom.area, 0.001)) < 0.06:
+        if inter < 0.85 and (inter / max(cgeom.area, 0.001)) < 0.09:
             continue
         modern_hits.append((inter, code, cname))
 

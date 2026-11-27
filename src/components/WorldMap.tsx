@@ -410,7 +410,7 @@ export const WorldMap: React.FC<Props> = ({
             title="Switch between 3D Globe and 2D Flat Map"
           >
             {isGlobe ? <MapIcon size={13} /> : <Globe2 size={13} />}
-            <span>{isGlobe ? '2D' : '3D'}</span>
+            <span>{isGlobe ? '2D Map' : '3D Globe'}</span>
           </button>
 
           {onToggleModernOverlay && !mysteryMode && !pinDropMode && !isConquestFog && (
@@ -455,9 +455,9 @@ export const WorldMap: React.FC<Props> = ({
               <stop offset="100%" stopColor="#040812" />
             </radialGradient>
             <radialGradient id="globeOcean" cx="38%" cy="35%" r="68%">
-              <stop offset="0%" stopColor="#23579E" />
-              <stop offset="65%" stopColor="#123469" />
-              <stop offset="100%" stopColor="#091B3D" />
+              <stop offset="0%" stopColor="#16427B" />
+              <stop offset="65%" stopColor="#0B254B" />
+              <stop offset="100%" stopColor="#051329" />
             </radialGradient>
             <filter id="empireGlow" x="-25%" y="-25%" width="150%" height="150%">
               <feGaussianBlur stdDeviation="2.6" result="blur" />
@@ -512,13 +512,13 @@ export const WorldMap: React.FC<Props> = ({
                   d={d}
                   fill={
                     isConquestFog
-                      ? '#1D2D4E'
+                      ? '#1F3966'
                       : isInsideModern
-                      ? 'rgba(247, 196, 24, 0.48)'
-                      : '#35548A'
+                      ? 'rgba(247, 196, 24, 0.52)'
+                      : '#3A64A3'
                   }
-                  stroke={isInsideModern ? '#F7C418' : '#6488C4'}
-                  strokeWidth={(isInsideModern ? 1.15 : 0.65) * invZoom}
+                  stroke={isInsideModern ? '#F7C418' : isConquestFog ? '#527BB8' : '#89B4EE'}
+                  strokeWidth={(isInsideModern ? 1.2 : 0.7) * invZoom}
                 />
               );
             })}

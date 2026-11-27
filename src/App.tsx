@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Compass,
   Trophy,
@@ -80,6 +80,7 @@ export const App: React.FC = () => {
   const [adUnlockTimer, setAdUnlockTimer] = useState<number | null>(null);
   const [phonePreview, setPhonePreview] = useState(false);
   const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
+  const sidebarRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -236,6 +237,9 @@ export const App: React.FC = () => {
       xp: prev.xp + 3,
       qExplored: (prev.qExplored || 0) + 1,
     }));
+    if (typeof window !== 'undefined' && (window.innerWidth <= 920 || phonePreview)) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const stepTimeline = (dir: -1 | 1) => {
@@ -451,7 +455,7 @@ export const App: React.FC = () => {
         {/* TAB 1: 3D GLOBE ATLAS */}
         {activeTab === 'explore' && (
           <main className="atlas-layout">
-            <aside className="empire-sidebar">
+            <aside ref={sidebarRef} className="empire-sidebar">
               <div className="search-box">
                 <Search size={15} />
                 <input
@@ -523,9 +527,40 @@ export const App: React.FC = () => {
 
             <section className="atlas-main">
               <div className="compare-toolbar card">
+                <div className="atlas-quick-row">
+                  <Compass size={16} color="#F7C418" />
+                  <span>Empire:</span>
+                  <select
+                    value={currentEmpire?.id || ''}
+                    onChange={(e) => {
+                      const target = empires.find((x) => x.id === e.target.value);
+                      if (target) selectEmpire(target);
+                    }}
+                  >
+                    {empires.map((e) => {
+                      const acc = checkEmpireAccess(e, isPro, progress);
+                      const tag = acc.unlocked ? '' : e.tier === 'ad' ? ' 🎬 AD' : ' 🔒 PRO';
+                      return (
+                        <option key={e.id} value={e.id}>
+                          {e.name} ({e.peakYearLabel}){tag}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <button
+                    type="button"
+                    className="jump-search-btn"
+                    onClick={() => sidebarRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                    title="Filter & Search All 60 Empires"
+                  >
+                    <Search size={13} />
+                    <span>Filter</span>
+                  </button>
+                </div>
+
                 <div className="compare-select-row">
                   <Swords size={16} color="#06B6D4" />
-                  <span>Compare Size on Globe:</span>
+                  <span>Compare:</span>
                   <select
                     value={compareId}
                     onChange={(e) => {
@@ -864,13 +899,20 @@ export const App: React.FC = () => {
 
               <ul className="pro-perks">
                 <li>
-                  <CheckCircle2 size={16} color="#3DD68C" /> Instant access to <strong>all 60 Empires</strong> (15 Pro Exclusives + 20 Ad-Tier Realms)
+                  <CheckCircle2 size={16} color="#3DD68C" />
+                  <span>
+                    Instant access to <strong>all 60 Empires</strong> (15 Pro Exclusives + 20 Ad-Tier Realms)
+                  </span>
                 </li>
                 <li>
-                  <CheckCircle2 size={16} color="#3DD68C" /> <strong>Zero Banner & Interstitial Ads</strong> + Instant Streak Saves
+                  <CheckCircle2 size={16} color="#3DD68C" />
+                  <span>
+                    <strong>Zero Banner &amp; Interstitial Ads</strong> + Instant Streak Saves
+                  </span>
                 </li>
                 <li>
-                  <CheckCircle2 size={16} color="#3DD68C" /> Unlimited Quiz Hearts & Complete Offline 3D Atlas
+                  <CheckCircle2 size={16} color="#3DD68C" />
+                  <span>Unlimited Quiz Hearts &amp; Complete Offline 3D Atlas</span>
                 </li>
               </ul>
 

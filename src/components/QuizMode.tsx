@@ -440,14 +440,14 @@ export const QuizMode: React.FC<Props> = ({
                       className="btn-vibrant green"
                       onClick={() => handleBiggerPick('bigger')}
                     >
-                      ▲ BIGGER Territory
+                      ▲ BIGGER
                     </button>
                     <button
                       type="button"
                       className="btn-vibrant crimson"
                       onClick={() => handleBiggerPick('smaller')}
                     >
-                      ▼ SMALLER Territory
+                      ▼ SMALLER
                     </button>
                   </div>
                 )}
@@ -792,9 +792,9 @@ export const QuizMode: React.FC<Props> = ({
             {/* AdMob Banner Slot */}
             {!isPro && (
               <div className="admob-banner">
-                <span>💰 Google AdMob Banner · Interstitial Every 5 Rounds</span>
+                <span>💰 AdMob Banner · Interstitial Every 5 Rounds</span>
                 <button type="button" onClick={onOpenPro}>
-                  <Crown size={12} /> Remove All Ads ($1.99/mo)
+                  <Crown size={12} /> Remove Ads ($1.99)
                 </button>
               </div>
             )}
