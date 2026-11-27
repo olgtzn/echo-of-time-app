@@ -36,6 +36,7 @@ import { GuideSupportModal } from './components/GuideSupportModal';
 import { sfx } from './utils/sound';
 import { checkEmpireAccess, getRank, loadProgress, saveProgress } from './utils/progress';
 import { EMPIRE_BATTLES, HistoricBattle } from './data/battles';
+import { initAdMob, isNativeAdMobAvailable, showAdMobRewarded, syncAdMobBanner, syncAdMobMute } from './utils/admob';
 
 const REGIONS = [
   { label: 'All', cls: 'reg-all' },
@@ -81,6 +82,7 @@ export const App: React.FC = () => {
 
   const [adUnlockTarget, setAdUnlockTarget] = useState<Empire | null>(null);
   const [adUnlockTimer, setAdUnlockTimer] = useState<number | null>(null);
+  const [adLoading, setAdLoading] = useState(false);
   const [phonePreview, setPhonePreview] = useState(false);
   const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
   const sidebarRef = useRef<HTMLElement | null>(null);
@@ -106,6 +108,15 @@ export const App: React.FC = () => {
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
+
+  useEffect(() => {
+    initAdMob();
+  }, []);
+
+  useEffect(() => {
+    const anyModal = Boolean(showProModal || showLegalModal || guideTab || adUnlockTarget);
+    syncAdMobBanner(activeTab === 'quiz' && !isPro && !anyModal);
+  }, [activeTab, isPro, showProModal, showLegalModal, guideTab, adUnlockTarget]);
 
   const gainXp = (amount: number, conqueredEmpireId?: string) => {
     setProgress((prev) => {
@@ -152,24 +163,9 @@ export const App: React.FC = () => {
     return picked;
   };
 
-  // Watch 15s Rewarded Ad -> Grants 24h Pass + increments 3-Ad Permanent Counter!
-  const startWatchAdUnlock = () => {
-    if (!adUnlockTarget) return;
-    setAdUnlockTimer(15);
-    const interval = setInterval(() => {
-      setAdUnlockTimer((prev) => {
-        if (prev === null || prev <= 1) {
-          clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  };
-
-  const finishAdUnlock = () => {
-    if (!adUnlockTarget) return;
-    const id = adUnlockTarget.id;
+  // Watch Rewarded Ad (Native Google AdMob on Android APK/AAB, with clean fallback on Web/Offline)
+  const grantEmpireUnlockReward = (target: Empire) => {
+    const id = target.id;
     sfx.playFanfare();
     const prevCount = progress.adWatchCounts?.[id] || 0;
     const nextCount = prevCount + 1;
@@ -184,6 +180,41 @@ export const App: React.FC = () => {
     setSelectedId(id);
     setAdUnlockTimer(null);
     setAdUnlockTarget(null);
+  };
+
+  const startWatchAdUnlock = async () => {
+    if (!adUnlockTarget || adLoading) return;
+    const target = adUnlockTarget;
+
+    if (isNativeAdMobAvailable()) {
+      setAdLoading(true);
+      const result = await showAdMobRewarded();
+      setAdLoading(false);
+      if (result === 'rewarded') {
+        grantEmpireUnlockReward(target);
+        return;
+      }
+      if (result === 'dismissed') {
+        return; // Closed video early without completing
+      }
+    }
+
+    // Web preview or offline no-fill fallback timer
+    setAdUnlockTimer(15);
+    const interval = setInterval(() => {
+      setAdUnlockTimer((prev) => {
+        if (prev === null || prev <= 1) {
+          clearInterval(interval);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  const finishAdUnlock = () => {
+    if (!adUnlockTarget) return;
+    grantEmpireUnlockReward(adUnlockTarget);
   };
 
   const filteredEmpires = useMemo(() => {
@@ -270,8 +301,10 @@ export const App: React.FC = () => {
   }, [autoPlay, activeTab, currentEmpire?.id, filteredEmpires, isPro, progress.adWatchCounts, progress.tempUnlocks]);
 
   const toggleMute = () => {
-    sfx.muted = !muted;
-    setMuted(!muted);
+    const nextMuted = !muted;
+    sfx.muted = nextMuted;
+    setMuted(nextMuted);
+    syncAdMobMute(nextMuted);
   };
 
   const rank = getRank(progress.xp);
@@ -906,11 +939,18 @@ export const App: React.FC = () => {
                 )
               ) : (
                 <div className="unlock-options-stack">
-                  <button type="button" className="btn-vibrant green full-btn" onClick={startWatchAdUnlock}>
+                  <button
+                    type="button"
+                    className="btn-vibrant green full-btn"
+                    disabled={adLoading}
+                    onClick={startWatchAdUnlock}
+                  >
                     <PlayCircle size={18} />
-                    {targetAdsDone === 0
-                      ? 'Watch 15s Ad → Get 24h Pass (1/3)'
-                      : `Watch 15s Ad → Progress (${targetAdsDone + 1}/3)`}
+                    {adLoading
+                      ? 'Loading AdMob Video...'
+                      : targetAdsDone === 0
+                      ? 'Watch Ad → Get 24h Pass (1/3)'
+                      : `Watch Ad → Progress (${targetAdsDone + 1}/3)`}
                   </button>
 
                   <button

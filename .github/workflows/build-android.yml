@@ -29,31 +29,35 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
-      - name: Install web dependencies & build production bundle
+      - name: Install dependencies & build Safe Test bundle (protects AdMob account on sideloaded APK)
         run: |
           npm install
-          npm run build
+          npm install @capacitor/cli @capacitor/android @capacitor/local-notifications
+          VITE_ADMOB_LIVE=false npm run build
 
-      - name: Add Capacitor Android & Sync Web Assets
+      - name: Add Capacitor Android & Configure Icons + AdMob Manifest
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
-
-      - name: Stamp Custom Echo Of Time Launcher Icons & Version Code
-        run: |
           python3 -m pip install --quiet pillow
           python3 scripts/stamp_android_icons.py
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/g" android/app/build.gradle
-          sed -i "s/versionName \"1.0\"/versionName \"1.1.${{ github.run_number }}\"/g" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.2.${{ github.run_number }}\"/g" android/app/build.gradle
 
-      - name: Build Installable APK & Google Play Release AAB
+      - name: Build Safe Phone Test APK (Native AdMob with Test-Ad Protection)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease --no-daemon
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build Live Revenue Google Play Store AAB (100% Production AdMob Units)
+        run: |
+          VITE_ADMOB_LIVE=true npm run build
+          npx cap copy android
+          cd android
+          ./gradlew bundleRelease --no-daemon
 
       - name: Upload Phone Test APK (Installable on Android)
         uses: actions/upload-artifact@v7
@@ -67,7 +71,7 @@ jobs:
           name: EchoOfTime-GooglePlay-AAB
           path: android/app/build/outputs/bundle/release/*.aab
 
-      - name: Publish Direct One-Click APK to GitHub Releases
+      - name: Publish Direct One-Click APK & Play Store AAB to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -78,5 +82,5 @@ jobs:
           else
             gh release create v1.0-latest EchoOfTime.apk EchoOfTime-PlayStore.aab \
               --title "Echo Of Time — Android APK & Play Store AAB" \
-              --notes "Direct one-click installable EchoOfTime.apk (no GitHub login or ZIP extraction required)."
+              --notes "Direct one-click EchoOfTime.apk (AdMob Native SDK Test-Safe) + EchoOfTime-PlayStore.aab (Live Revenue Production)."
           fi

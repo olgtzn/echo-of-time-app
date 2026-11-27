@@ -17,6 +17,7 @@ import { WorldMap } from './WorldMap';
 import { sfx } from '../utils/sound';
 import { getRank, getTodayKey, haversineKm } from '../utils/progress';
 import { shareVisualScoreCard } from '../utils/shareCard';
+import { isNativeAdMobAvailable, showAdMobInterstitial, showAdMobRewarded } from '../utils/admob';
 
 interface Props {
   empires: Empire[];
@@ -98,9 +99,10 @@ export const QuizMode: React.FC<Props> = ({
   const [dailyInput, setDailyInput] = useState('');
   const [shareFeedback, setShareFeedback] = useState('');
 
-  // Realistic 15s Rewarded Ad + 5-Round Interstitial Ad
+  // Realistic Native Google AdMob + Web/Offline Fallback
   const [adModal, setAdModal] = useState<'hint' | 'life' | 'biggerSave' | 'interstitial' | null>(null);
   const [adCountdown, setAdCountdown] = useState(0);
+  const [adBusy, setAdBusy] = useState(false);
 
   const filteredPool = useMemo(() => {
     const def = QUIZ_FILTERS.find((f) => f.key === quizFilter);
@@ -237,11 +239,33 @@ export const QuizMode: React.FC<Props> = ({
   const dailyWon = dailyEmpire && dailyGuesses.includes(dailyEmpire.id);
   const dailyLost = !dailyWon && dailyGuesses.length >= 5;
 
-  const startAd = (purpose: 'hint' | 'life' | 'biggerSave' | 'interstitial', seconds: number) => {
-    if (isPro) {
-      if (purpose !== 'interstitial') applyReward(purpose);
+  const startAd = async (purpose: 'hint' | 'life' | 'biggerSave' | 'interstitial', seconds: number) => {
+    if (isPro || adBusy) {
+      if (isPro && purpose !== 'interstitial') applyReward(purpose);
       return;
     }
+
+    if (isNativeAdMobAvailable()) {
+      setAdBusy(true);
+      if (purpose === 'interstitial') {
+        const res = await showAdMobInterstitial();
+        setAdBusy(false);
+        if (res === 'shown') return;
+        // If no interstitial fill yet, continue smoothly without interrupting gameplay
+        return;
+      } else {
+        const res = await showAdMobRewarded();
+        setAdBusy(false);
+        if (res === 'rewarded') {
+          applyReward(purpose);
+          return;
+        }
+        if (res === 'dismissed') {
+          return;
+        }
+      }
+    }
+
     setAdModal(purpose);
     setAdCountdown(seconds);
     const timer = setInterval(() => {
@@ -966,15 +990,18 @@ export const QuizMode: React.FC<Props> = ({
         </>
       )}
 
-      {/* AdMob Banner Slot */}
-      {!isPro && (
-        <div className="admob-banner">
-          <span>💰 AdMob Banner · Interstitial Every 5 Rounds</span>
-          <button type="button" onClick={onOpenPro}>
-            <Crown size={12} /> Remove Ads ($1.99)
-          </button>
-        </div>
-      )}
+      {/* AdMob Banner Slot (Native AdMob overlay on Android; preview bar on Web) */}
+      {!isPro &&
+        (isNativeAdMobAvailable() ? (
+          <div className="native-admob-spacer" />
+        ) : (
+          <div className="admob-banner">
+            <span>💰 AdMob Banner · Interstitial Every 5 Rounds</span>
+            <button type="button" onClick={onOpenPro}>
+              <Crown size={12} /> Remove Ads ($1.99)
+            </button>
+          </div>
+        ))}
 
       {/* Rewarded & Interstitial Ad Simulation Modal */}
       {adModal && (

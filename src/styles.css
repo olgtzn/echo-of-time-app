@@ -2481,6 +2481,12 @@ button:active:not(:disabled) {
   color: var(--muted);
 }
 
+.native-admob-spacer {
+  height: 62px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
 .admob-banner button {
   display: inline-flex;
   align-items: center;
