@@ -96,6 +96,10 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeTab]);
+
+  useEffect(() => {
     saveProgress(progress);
   }, [progress]);
 
