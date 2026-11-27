@@ -42,10 +42,12 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Stamp Custom Echo Of Time Launcher Icons
+      - name: Stamp Custom Echo Of Time Launcher Icons & Version Code
         run: |
           python3 -m pip install --quiet pillow
           python3 scripts/stamp_android_icons.py
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/g" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.1.${{ github.run_number }}\"/g" android/app/build.gradle
 
       - name: Build Installable APK & Google Play Release AAB
         working-directory: android
