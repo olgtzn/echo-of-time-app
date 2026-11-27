@@ -23,12 +23,15 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Install web dependencies & build dist
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install web dependencies & build production bundle
         run: |
           npm install
           npm run build
 
-      - name: Add Capacitor Android & Sync Assets
+      - name: Add Capacitor Android & Sync Web Assets
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android
           if [ ! -d "android" ]; then
@@ -36,13 +39,43 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Stamp Custom Echo Of Time Launcher Icons into Android Project
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'EOF'
+          from pathlib import Path
+          from PIL import Image
+
+          icon = Image.open("public/icon-512.png").convert("RGBA")
+          res = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in sizes.items():
+              d = res / folder
+              d.mkdir(parents=True, exist_ok=True)
+              resized = icon.resize((px, px), Image.Resampling.LANCZOS)
+              resized.save(d / "ic_launcher.png", "PNG")
+              resized.save(d / "ic_launcher_round.png", "PNG")
+              fg = Image.new("RGBA", (int(px * 2.25), int(px * 2.25)), (6, 10, 20, 255))
+              inner = icon.resize((int(px * 1.45), int(px * 1.45)), Image.Resampling.LANCZOS)
+              off = (fg.width - inner.width) // 2
+              fg.paste(inner, (off, off), inner)
+              fg.save(d / "ic_launcher_foreground.png", "PNG")
+          print("Custom launcher icons stamped across all Android densities!")
+          EOF
+
       - name: Build Installable APK & Google Play Release AAB
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease
+          ./gradlew assembleDebug bundleRelease --no-daemon
 
-      - name: Upload Phone Test APK
+      - name: Upload Phone Test APK (Installable on Android)
         uses: actions/upload-artifact@v4
         with:
           name: EchoOfTime-PhoneTest-APK
