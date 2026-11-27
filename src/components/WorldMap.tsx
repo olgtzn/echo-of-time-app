@@ -27,6 +27,8 @@ interface Props {
 
 const WIDTH = 800;
 const HEIGHT = 560;
+const MIN_GLOBE_ZOOM = 0.72;
+const MAX_GLOBE_ZOOM = 6.5;
 
 export const WorldMap: React.FC<Props> = ({
   world,
@@ -52,7 +54,24 @@ export const WorldMap: React.FC<Props> = ({
 
   const [dragging, setDragging] = useState(false);
   const movedRef = useRef(false);
+  const wasMultiTouchRef = useRef(false);
+  const lastTapTimeRef = useRef(0);
+
+  // Active pointers map for true 2-finger pinch-to-zoom + 1-finger spin/pan
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const dragStart = useRef({ x: 0, y: 0, r0: 0, r1: 0, tx: 0, ty: 0 });
+  const pinchStart = useRef({
+    dist: 1,
+    midX: 0,
+    midY: 0,
+    globeZoom: 1,
+    r0: 0,
+    r1: 0,
+    flatK: 1,
+    flatX: 0,
+    flatY: 0,
+  });
+
   const animRef = useRef<number | null>(null);
 
   const focusEmpire = () => {
@@ -71,7 +90,7 @@ export const WorldMap: React.FC<Props> = ({
       ? 1.08
       : spanLon > 35
       ? 1.32
-      : 1.62;
+      : 1.65;
 
     if (animRef.current) cancelAnimationFrame(animRef.current);
     const startYaw = rotation[0];
@@ -135,7 +154,6 @@ export const WorldMap: React.FC<Props> = ({
     return geoDistance(coords, center) < Math.PI / 2 - 0.04;
   };
 
-  // Only show capital dot (no cluttering text on compact quiz maps!)
   const capitalScreen = useMemo(() => {
     if (!showCapitalPin || mysteryMode || pinDropMode || !empire?.capitalCoords) return null;
     if (!isVisibleOnGlobe(empire.capitalCoords)) return null;
@@ -167,10 +185,10 @@ export const WorldMap: React.FC<Props> = ({
 
   const zoomBy = (factor: number) => {
     if (isGlobe) {
-      setGlobeZoom((z) => Math.min(4.2, Math.max(0.75, z * factor)));
+      setGlobeZoom((z) => Math.min(MAX_GLOBE_ZOOM, Math.max(MIN_GLOBE_ZOOM, z * factor)));
     } else {
       setFlatTransform((prev) => {
-        const nextK = Math.min(7, Math.max(1, prev.k * factor));
+        const nextK = Math.min(8, Math.max(1, prev.k * factor));
         const ratio = nextK / prev.k;
         return {
           k: nextK,
@@ -186,13 +204,10 @@ export const WorldMap: React.FC<Props> = ({
     zoomBy(e.deltaY < 0 ? 1.15 : 0.87);
   };
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (animRef.current) cancelAnimationFrame(animRef.current);
-    setDragging(true);
-    movedRef.current = false;
+  const initSingleDrag = (clientX: number, clientY: number) => {
     dragStart.current = {
-      x: e.clientX,
-      y: e.clientY,
+      x: clientX,
+      y: clientY,
       r0: rotation[0],
       r1: rotation[1],
       tx: flatTransform.x,
@@ -200,34 +215,137 @@ export const WorldMap: React.FC<Props> = ({
     };
   };
 
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragging || !svgRef.current) return;
-    const dx = e.clientX - dragStart.current.x;
-    const dy = e.clientY - dragStart.current.y;
-    if (Math.hypot(dx, dy) > 4) movedRef.current = true;
+  const initPinch = () => {
+    const pts = Array.from(pointersRef.current.values());
+    if (pts.length < 2) return;
+    const dist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+    pinchStart.current = {
+      dist,
+      midX,
+      midY,
+      globeZoom,
+      r0: rotation[0],
+      r1: rotation[1],
+      flatK: flatTransform.k,
+      flatX: flatTransform.x,
+      flatY: flatTransform.y,
+    };
+  };
 
-    if (isGlobe) {
-      const sens = 0.36 / Math.sqrt(globeZoom);
-      const nextYaw = dragStart.current.r0 + dx * sens;
-      const nextPitch = Math.max(-80, Math.min(80, dragStart.current.r1 - dy * sens));
-      setRotation([nextYaw, nextPitch]);
-    } else {
-      const rect = svgRef.current.getBoundingClientRect();
-      const sx = WIDTH / rect.width;
-      const sy = HEIGHT / rect.height;
-      setFlatTransform((prev) => ({
-        ...prev,
-        x: dragStart.current.tx + dx * sx,
-        y: dragStart.current.ty + dy * sy,
-      }));
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    try {
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    } catch {}
+
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    setDragging(true);
+
+    if (pointersRef.current.size === 1) {
+      movedRef.current = false;
+      wasMultiTouchRef.current = false;
+      initSingleDrag(e.clientX, e.clientY);
+    } else if (pointersRef.current.size >= 2) {
+      movedRef.current = true;
+      wasMultiTouchRef.current = true;
+      initPinch();
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent) => {
-    const wasTap = !movedRef.current;
-    setDragging(false);
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!pointersRef.current.has(e.pointerId) || !svgRef.current) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    if (wasTap && pinDropMode && onDropPin && svgRef.current && projection.invert) {
+    // TWO-FINGER PINCH TO ZOOM + SIMULTANEOUS ROTATION/PAN
+    if (pointersRef.current.size >= 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const newDist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const newMidX = (pts[0].x + pts[1].x) / 2;
+      const newMidY = (pts[0].y + pts[1].y) / 2;
+      const scaleFactor = newDist / pinchStart.current.dist;
+      const dMidX = newMidX - pinchStart.current.midX;
+      const dMidY = newMidY - pinchStart.current.midY;
+
+      if (isGlobe) {
+        const nextZoom = Math.min(
+          MAX_GLOBE_ZOOM,
+          Math.max(MIN_GLOBE_ZOOM, pinchStart.current.globeZoom * scaleFactor)
+        );
+        setGlobeZoom(nextZoom);
+        const sens = 0.34 / nextZoom;
+        const nextYaw = pinchStart.current.r0 + dMidX * sens;
+        const nextPitch = Math.max(-80, Math.min(80, pinchStart.current.r1 - dMidY * sens));
+        setRotation([nextYaw, nextPitch]);
+      } else {
+        const rect = svgRef.current.getBoundingClientRect();
+        const svgMidX = ((pinchStart.current.midX - rect.left) / rect.width) * WIDTH;
+        const svgMidY = ((pinchStart.current.midY - rect.top) / rect.height) * HEIGHT;
+        const sx = WIDTH / rect.width;
+        const sy = HEIGHT / rect.height;
+
+        const nextK = Math.min(8, Math.max(1, pinchStart.current.flatK * scaleFactor));
+        const ratio = nextK / pinchStart.current.flatK;
+        setFlatTransform({
+          k: nextK,
+          x: svgMidX - (svgMidX - pinchStart.current.flatX) * ratio + dMidX * sx,
+          y: svgMidY - (svgMidY - pinchStart.current.flatY) * ratio + dMidY * sy,
+        });
+      }
+      return;
+    }
+
+    // ONE-FINGER SPIN / PAN
+    if (pointersRef.current.size === 1) {
+      const dx = e.clientX - dragStart.current.x;
+      const dy = e.clientY - dragStart.current.y;
+      if (Math.hypot(dx, dy) > 5) movedRef.current = true;
+
+      if (isGlobe) {
+        // Slower, finer angular rotation when zoomed in close!
+        const sens = 0.38 / Math.pow(globeZoom, 0.85);
+        const nextYaw = dragStart.current.r0 + dx * sens;
+        const nextPitch = Math.max(-80, Math.min(80, dragStart.current.r1 - dy * sens));
+        setRotation([nextYaw, nextPitch]);
+      } else {
+        const rect = svgRef.current.getBoundingClientRect();
+        const sx = WIDTH / rect.width;
+        const sy = HEIGHT / rect.height;
+        setFlatTransform((prev) => ({
+          ...prev,
+          x: dragStart.current.tx + dx * sx,
+          y: dragStart.current.ty + dy * sy,
+        }));
+      }
+    }
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent) => {
+    try {
+      (e.currentTarget as Element).releasePointerCapture(e.pointerId);
+    } catch {}
+
+    const hadPointer = pointersRef.current.has(e.pointerId);
+    pointersRef.current.delete(e.pointerId);
+
+    // If lifting 2nd finger down to 1 finger, seamlessly reset 1-finger drag anchor so globe doesn't jump!
+    if (pointersRef.current.size === 1) {
+      const remaining = Array.from(pointersRef.current.values())[0];
+      initSingleDrag(remaining.x, remaining.y);
+      return;
+    }
+
+    if (pointersRef.current.size === 0) {
+      setDragging(false);
+    }
+
+    if (!hadPointer || wasMultiTouchRef.current || movedRef.current) {
+      return;
+    }
+
+    // Clean single tap (not drag, not pinch)
+    if (pinDropMode && onDropPin && svgRef.current && projection.invert) {
       const rect = svgRef.current.getBoundingClientRect();
       let sx = ((e.clientX - rect.left) / rect.width) * WIDTH;
       let sy = ((e.clientY - rect.top) / rect.height) * HEIGHT;
@@ -241,32 +359,43 @@ export const WorldMap: React.FC<Props> = ({
           onDropPin([Number(coords[0].toFixed(2)), Number(coords[1].toFixed(2))]);
         }
       }
+      return;
+    }
+
+    // Double-tap to zoom in smoothly!
+    const now = performance.now();
+    if (now - lastTapTimeRef.current < 320) {
+      zoomBy(1.45);
+      lastTapTimeRef.current = 0;
+    } else {
+      lastTapTimeRef.current = now;
     }
   };
 
   const fillColor = mysteryMode ? '#F7C418' : empire?.color || '#F7C418';
   const isConquestFog = Boolean(conqueredEmpires);
 
-  // Clean header label outside the globe surface!
   let barPill = '';
   let barTitle = '';
   if (mysteryMode) {
     barPill = 'MYSTERY';
-    barTitle = 'Spin the 3D Earth & Guess!';
+    barTitle = 'Spin or Pinch 3D Earth & Guess!';
   } else if (pinDropMode) {
     barPill = '📍 PIN DROP';
-    barTitle = 'Spin & Tap to Drop Your Pin!';
+    barTitle = 'Pinch to Zoom & Tap Capital!';
   } else if (isConquestFog) {
     barPill = 'CONQUEST';
-    barTitle = `${conqueredEmpires?.length || 0} / 60 Empires Illuminated`;
+    barTitle = `${conqueredEmpires?.length || 0} / 60 Illuminated`;
   } else if (empire) {
     barPill = empire.peakYearLabel;
     barTitle = compareEmpire ? `${empire.name} vs. ${compareEmpire.name}` : empire.name;
   }
 
+  // Scale stroke width inversely when zoomed in so borders stay razor-sharp!
+  const invZoom = isGlobe ? 1 / Math.sqrt(globeZoom) : 1 / Math.sqrt(flatTransform.k);
+
   return (
     <div className="map-card-shell">
-      {/* Docked Top Bar OUTSIDE the 3D Globe — Zero Text Blocking the Earth! */}
       <div className="map-dock-bar">
         <div className="map-dock-title">
           {barPill && <span className="map-year-pill">{barPill}</span>}
@@ -295,10 +424,10 @@ export const WorldMap: React.FC<Props> = ({
             </button>
           )}
 
-          <button type="button" className="map-ctrl-btn" onClick={() => zoomBy(1.28)} title="Zoom in">
+          <button type="button" className="map-ctrl-btn" onClick={() => zoomBy(1.3)} title="Zoom in">
             <ZoomIn size={14} />
           </button>
-          <button type="button" className="map-ctrl-btn" onClick={() => zoomBy(0.78)} title="Zoom out">
+          <button type="button" className="map-ctrl-btn" onClick={() => zoomBy(0.76)} title="Zoom out">
             <ZoomOut size={14} />
           </button>
           {!pinDropMode && (
@@ -309,7 +438,6 @@ export const WorldMap: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Pure, 100% Unobstructed 3D Earth Surface */}
       <div className={`map-wrapper ${compact ? 'map-compact' : ''} ${pinDropMode ? 'pin-cursor' : ''}`}>
         <svg
           ref={svgRef}
@@ -318,8 +446,8 @@ export const WorldMap: React.FC<Props> = ({
           onWheel={handleWheel}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={() => setDragging(false)}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
         >
           <defs>
             <radialGradient id="spaceBg" cx="50%" cy="50%" r="70%">
@@ -332,7 +460,7 @@ export const WorldMap: React.FC<Props> = ({
               <stop offset="100%" stopColor="#091B3D" />
             </radialGradient>
             <filter id="empireGlow" x="-25%" y="-25%" width="150%" height="150%">
-              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feGaussianBlur stdDeviation="2.6" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -368,7 +496,7 @@ export const WorldMap: React.FC<Props> = ({
                 d={graticulePath}
                 fill="none"
                 stroke="rgba(186, 230, 253, 0.14)"
-                strokeWidth={0.6}
+                strokeWidth={0.6 * invZoom}
                 pointerEvents="none"
               />
             )}
@@ -390,7 +518,7 @@ export const WorldMap: React.FC<Props> = ({
                       : '#35548A'
                   }
                   stroke={isInsideModern ? '#F7C418' : '#6488C4'}
-                  strokeWidth={isInsideModern ? 1.15 : 0.65}
+                  strokeWidth={(isInsideModern ? 1.15 : 0.65) * invZoom}
                 />
               );
             })}
@@ -405,7 +533,7 @@ export const WorldMap: React.FC<Props> = ({
                   fill={ce.color}
                   fillOpacity={0.62}
                   stroke="#FFF3B0"
-                  strokeWidth={0.95}
+                  strokeWidth={0.95 * invZoom}
                   filter="url(#empireGlow)"
                   pointerEvents="none"
                 />
@@ -418,7 +546,7 @@ export const WorldMap: React.FC<Props> = ({
                 fill={fillColor}
                 fillOpacity={showModernOverlay ? 0.36 : 0.72}
                 stroke="#FFF7CC"
-                strokeWidth={1.5}
+                strokeWidth={1.5 * invZoom}
                 filter="url(#empireGlow)"
                 pointerEvents="none"
               />
@@ -430,7 +558,7 @@ export const WorldMap: React.FC<Props> = ({
                 fill="#06B6D4"
                 fillOpacity={0.58}
                 stroke="#A5F3FC"
-                strokeWidth={1.5}
+                strokeWidth={1.5 * invZoom}
                 strokeDasharray="4 2"
                 filter="url(#empireGlow)"
                 pointerEvents="none"
@@ -442,7 +570,7 @@ export const WorldMap: React.FC<Props> = ({
                 d={pinLinePath}
                 fill="none"
                 stroke="#F7C418"
-                strokeWidth={2.4}
+                strokeWidth={2.4 * invZoom}
                 strokeDasharray="5 4"
                 pointerEvents="none"
               />
