@@ -1310,6 +1310,61 @@ button:active:not(:disabled) {
   border-color: #fde047;
 }
 
+.map-ctrl-btn.battle-btn {
+  background: linear-gradient(135deg, #b91c1c, #dc2626);
+  border-color: #fca5a5;
+  color: #fff;
+}
+
+.map-ctrl-btn.battle-btn.active {
+  background: linear-gradient(135deg, #f7c418, #f59e0b);
+  color: #080d1a;
+  border-color: #fde047;
+}
+
+.battle-dock-callout {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.42), rgba(16, 25, 50, 0.96));
+  border-top: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.battle-dock-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.battle-dock-text strong {
+  font-size: 12.5px;
+  color: #fde68a;
+  display: block;
+}
+
+.battle-dock-text strong span {
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+.battle-dock-text p {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e2e8f0;
+  margin-top: 2px;
+}
+
+.battle-dock-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
 /* Timeline & Auto-Play */
 .timeline-bar {
   display: flex;
@@ -1504,6 +1559,55 @@ button:active:not(:disabled) {
   color: #ffffff;
 }
 
+.detail-tabs button.dtab-cyan.active {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #ffffff;
+}
+
+.battles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.battle-item-card {
+  background: var(--bg-panel-2);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 12px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.battle-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.battle-item-top strong {
+  font-size: 13.5px;
+}
+
+.battle-fly-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.battle-item-card p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbd5e8;
+}
+
 .detail-tabs button.dtab-emerald.active {
   background: linear-gradient(135deg, #10b981, #047857);
   color: #ffffff;
@@ -1633,6 +1737,105 @@ button:active:not(:disabled) {
 
 .stat-chip.orange {
   color: #fb923c;
+}
+
+.stat-chip.orange.combo-hot {
+  background: linear-gradient(135deg, rgba(247, 196, 24, 0.24), rgba(239, 68, 68, 0.25));
+  border-color: var(--gold);
+  color: #fde047;
+  box-shadow: 0 0 12px rgba(247, 196, 24, 0.32);
+}
+
+.quiz-filter-select {
+  background: var(--bg-panel);
+  color: #bae6fd;
+  border: 1px solid #38bdf8;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  outline: none;
+  max-width: 175px;
+}
+
+.speed-bonus-track {
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: -4px;
+}
+
+.speed-bonus-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #f7c418);
+  transition: width 0.95s linear;
+}
+
+.speed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(247, 196, 24, 0.16);
+  border: 1px solid rgba(247, 196, 24, 0.5);
+  color: #fde047;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.quiz-question-badges {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.rank-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.rank-mini-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.rank-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.rank-util-btn.active {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+
+.rank-util-btn.share {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: #38bdf8;
+  color: #bae6fd;
+}
+
+.vault-mini-toast {
+  font-size: 11px;
+  color: #fde047;
+  font-weight: 700;
 }
 
 /* Bigger or Smaller Duel */
@@ -2521,16 +2724,18 @@ body {
 
   .map-dock-btns {
     width: 100%;
-    justify-content: space-between;
-    gap: 5px;
+    justify-content: flex-end;
+    gap: 4px;
+    flex-wrap: nowrap;
   }
 
   .map-ctrl-btn {
-    height: 28px;
-    min-width: 30px;
-    padding: 0 8px;
-    font-size: 11px;
+    height: 27px;
+    min-width: 27px;
+    padding: 0 6px;
+    font-size: 10.5px;
     border-radius: 7px;
+    white-space: nowrap;
   }
 
   .map-wrapper {
@@ -2762,6 +2967,29 @@ body {
 
   .rank-hero {
     padding: 13px;
+  }
+
+  .rank-right {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .rank-mini-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .rank-util-btn {
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+
+  .quiz-filter-select {
+    font-size: 10.5px;
+    padding: 4px 8px;
+    max-width: 148px;
   }
 
   .rank-emblem {

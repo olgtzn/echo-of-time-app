@@ -6,8 +6,9 @@ import {
   geoGraticule10,
   geoDistance,
 } from 'd3-geo';
-import { ZoomIn, ZoomOut, Maximize2, Flag, Globe2, Map as MapIcon } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, Flag, Globe2, Map as MapIcon, Swords } from 'lucide-react';
 import { Empire, WorldGeoJSON } from '../types';
+import { HistoricBattle } from '../data/battles';
 
 interface Props {
   world: WorldGeoJSON | null;
@@ -16,6 +17,11 @@ interface Props {
   conqueredEmpires?: Empire[];
   showModernOverlay?: boolean;
   onToggleModernOverlay?: () => void;
+  battles?: HistoricBattle[];
+  showBattles?: boolean;
+  onToggleBattles?: () => void;
+  activeBattle?: HistoricBattle | null;
+  onSelectBattle?: (battle: HistoricBattle | null) => void;
   showCapitalPin?: boolean;
   mysteryMode?: boolean;
   compact?: boolean;
@@ -37,6 +43,11 @@ export const WorldMap: React.FC<Props> = ({
   conqueredEmpires,
   showModernOverlay = false,
   onToggleModernOverlay,
+  battles = [],
+  showBattles = false,
+  onToggleBattles,
+  activeBattle = null,
+  onSelectBattle,
   showCapitalPin = true,
   mysteryMode = false,
   compact = false,
@@ -124,6 +135,30 @@ export const WorldMap: React.FC<Props> = ({
     };
   }, [empire?.id, compareEmpire?.id]);
 
+  useEffect(() => {
+    if (!activeBattle) return;
+    const [bLon, bLat] = activeBattle.coords;
+    const goalYaw = -bLon;
+    const goalPitch = -Math.max(-65, Math.min(65, bLat * 0.9));
+    const goalZoom = Math.max(globeZoom, 1.75);
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    const startYaw = rotation[0];
+    const startPitch = rotation[1];
+    const startZoom = globeZoom;
+    const dYaw = ((goalYaw - startYaw + 540) % 360) - 180;
+    const dPitch = goalPitch - startPitch;
+    const startTime = performance.now();
+    const duration = 460;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      setRotation([startYaw + dYaw * ease, startPitch + dPitch * ease]);
+      setGlobeZoom(startZoom + (goalZoom - startZoom) * ease);
+      if (t < 1) animRef.current = requestAnimationFrame(tick);
+    };
+    animRef.current = requestAnimationFrame(tick);
+  }, [activeBattle?.name]);
+
   const graticuleGeo = useMemo(() => geoGraticule10(), []);
 
   const projection = useMemo(() => {
@@ -172,6 +207,17 @@ export const WorldMap: React.FC<Props> = ({
     const pt = projection(targetPin);
     return pt ? { x: pt[0], y: pt[1] } : null;
   }, [targetPin, projection, isGlobe, rotation]);
+
+  const battleScreens = useMemo(() => {
+    if (!showBattles || mysteryMode || pinDropMode || !battles.length) return [];
+    return battles
+      .map((b) => {
+        if (!isVisibleOnGlobe(b.coords)) return null;
+        const pt = projection(b.coords);
+        return pt ? { battle: b, x: pt[0], y: pt[1] } : null;
+      })
+      .filter(Boolean) as { battle: HistoricBattle; x: number; y: number }[];
+  }, [showBattles, mysteryMode, pinDropMode, battles, projection, isGlobe, rotation]);
 
   const pinLinePath = useMemo(() => {
     if (!droppedPin || !targetPin) return '';
@@ -410,7 +456,7 @@ export const WorldMap: React.FC<Props> = ({
             title="Switch between 3D Globe and 2D Flat Map"
           >
             {isGlobe ? <MapIcon size={13} /> : <Globe2 size={13} />}
-            <span>{isGlobe ? '2D Map' : '3D Globe'}</span>
+            <span>{isGlobe ? '2D' : '3D'}</span>
           </button>
 
           {onToggleModernOverlay && !mysteryMode && !pinDropMode && !isConquestFog && (
@@ -421,6 +467,18 @@ export const WorldMap: React.FC<Props> = ({
             >
               <Flag size={13} />
               <span>{showModernOverlay ? 'Hide' : `Today (${empire?.modernCountries.length || 0})`}</span>
+            </button>
+          )}
+
+          {onToggleBattles && battles.length > 0 && !mysteryMode && !pinDropMode && !isConquestFog && (
+            <button
+              type="button"
+              className={`map-ctrl-btn battle-btn ${showBattles ? 'active' : ''}`}
+              onClick={onToggleBattles}
+              title="Toggle Historic Battle Markers"
+            >
+              <Swords size={13} />
+              <span>{showBattles ? 'Hide' : `Battles (${battles.length})`}</span>
             </button>
           )}
 
@@ -608,9 +666,57 @@ export const WorldMap: React.FC<Props> = ({
                 <circle r={5.5} fill="#3DD68C" stroke="#FFFFFF" strokeWidth={1.8} />
               </g>
             )}
+
+            {battleScreens.map(({ battle, x, y }) => {
+              const isSelected = activeBattle?.name === battle.name;
+              return (
+                <g
+                  key={battle.name}
+                  transform={`translate(${x},${y})`}
+                  style={{ cursor: 'pointer' }}
+                  onPointerDown={(ev) => ev.stopPropagation()}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    onSelectBattle?.(battle);
+                  }}
+                >
+                  <circle
+                    r={isSelected ? 15 : 11}
+                    fill={isSelected ? 'rgba(239, 68, 68, 0.45)' : 'rgba(239, 68, 68, 0.28)'}
+                  />
+                  <circle
+                    r={isSelected ? 6.5 : 5}
+                    fill="#EF4444"
+                    stroke="#FDE047"
+                    strokeWidth={1.8}
+                  />
+                </g>
+              );
+            })}
           </g>
         </svg>
       </div>
+
+      {showBattles && activeBattle && (
+        <div className="battle-dock-callout">
+          <div className="battle-dock-text">
+            <strong>
+              ⚔️ {activeBattle.name} <span>({activeBattle.year})</span>
+            </strong>
+            <p>{activeBattle.summary}</p>
+          </div>
+          {onSelectBattle && (
+            <button
+              type="button"
+              className="battle-dock-close"
+              onClick={() => onSelectBattle(null)}
+              title="Close battle note"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

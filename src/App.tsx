@@ -35,6 +35,7 @@ import { VaultConquest } from './components/VaultConquest';
 import { GuideSupportModal } from './components/GuideSupportModal';
 import { sfx } from './utils/sound';
 import { checkEmpireAccess, getRank, loadProgress, saveProgress } from './utils/progress';
+import { EMPIRE_BATTLES, HistoricBattle } from './data/battles';
 
 const REGIONS = [
   { label: 'All', cls: 'reg-all' },
@@ -55,8 +56,10 @@ export const App: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>('ottoman');
   const [compareId, setCompareId] = useState<string>('');
-  const [detailTab, setDetailTab] = useState<'story' | 'fall' | 'modern'>('story');
+  const [detailTab, setDetailTab] = useState<'story' | 'fall' | 'battles' | 'modern'>('story');
   const [showModernOverlay, setShowModernOverlay] = useState(false);
+  const [showBattles, setShowBattles] = useState(false);
+  const [activeBattle, setActiveBattle] = useState<HistoricBattle | null>(null);
   const [autoPlay, setAutoPlay] = useState(false);
 
   const [muted, setMuted] = useState(false);
@@ -207,6 +210,15 @@ export const App: React.FC = () => {
     () => empires.find((e) => e.id === selectedId) || unlockedEmpires[0] || null,
     [empires, selectedId, unlockedEmpires]
   );
+
+  const currentBattles = useMemo(
+    () => (currentEmpire ? EMPIRE_BATTLES[currentEmpire.id] || [] : []),
+    [currentEmpire]
+  );
+
+  useEffect(() => {
+    setActiveBattle(showBattles && currentBattles.length ? currentBattles[0] : null);
+  }, [currentEmpire?.id]);
 
   const compareEmpire = useMemo(
     () => (compareId ? empires.find((e) => e.id === compareId) || null : null),
@@ -422,6 +434,7 @@ export const App: React.FC = () => {
           <main className="main-quiz">
             <QuizMode
               empires={unlockedEmpires}
+              totalEmpiresCount={empires.length}
               world={world}
               isPro={isPro}
               progress={progress}
@@ -600,6 +613,21 @@ export const App: React.FC = () => {
                   sfx.playSelect();
                   setShowModernOverlay((s) => !s);
                 }}
+                battles={currentBattles}
+                showBattles={showBattles}
+                onToggleBattles={() => {
+                  sfx.playSelect();
+                  setShowBattles((prev) => {
+                    const next = !prev;
+                    setActiveBattle(next && currentBattles.length ? currentBattles[0] : null);
+                    return next;
+                  });
+                }}
+                activeBattle={activeBattle}
+                onSelectBattle={(b) => {
+                  if (b) sfx.playPin();
+                  setActiveBattle(b);
+                }}
               />
 
               {filteredEmpires.length > 0 && currentEmpire && (
@@ -710,6 +738,20 @@ export const App: React.FC = () => {
                     >
                       ⚔️ How It Fell
                     </button>
+                    {currentBattles.length > 0 && (
+                      <button
+                        type="button"
+                        className={`dtab-cyan ${detailTab === 'battles' ? 'active' : ''}`}
+                        onClick={() => {
+                          sfx.playSelect();
+                          setDetailTab('battles');
+                          setShowBattles(true);
+                          setActiveBattle(currentBattles[0]);
+                        }}
+                      >
+                        🎯 Battles ({currentBattles.length})
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={`dtab-emerald ${detailTab === 'modern' ? 'active' : ''}`}
@@ -725,6 +767,34 @@ export const App: React.FC = () => {
                   <div className="detail-body">
                     {detailTab === 'story' && <p>{currentEmpire.story}</p>}
                     {detailTab === 'fall' && <p>{currentEmpire.fall}</p>}
+                    {detailTab === 'battles' && (
+                      <div className="battles-list">
+                        {currentBattles.map((b) => (
+                          <div key={b.name} className="battle-item-card">
+                            <div className="battle-item-top">
+                              <strong>
+                                ⚔️ {b.name} <span className="gold-text">({b.year})</span>
+                              </strong>
+                              <button
+                                type="button"
+                                className="battle-fly-btn"
+                                onClick={() => {
+                                  sfx.playPin();
+                                  setShowBattles(true);
+                                  setActiveBattle(b);
+                                  if (typeof window !== 'undefined' && (window.innerWidth <= 920 || phonePreview)) {
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                  }
+                                }}
+                              >
+                                Locate on 3D Globe ↑
+                              </button>
+                            </div>
+                            <p>{b.summary}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {detailTab === 'modern' && (
                       <div className="flags-grid">
                         {currentEmpire.modernCountries.map((c) => (

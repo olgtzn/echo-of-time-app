@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Award, CheckCircle2, Gift, Lock, Shield, Sparkles, Target } from 'lucide-react';
+import { Award, Bell, BellOff, CheckCircle2, Gift, Lock, Share2, Shield, Sparkles, Target } from 'lucide-react';
 import { Empire, PlayerProgress, WorldGeoJSON } from '../types';
 import { WorldMap } from './WorldMap';
 import { getRank } from '../utils/progress';
 import { sfx } from '../utils/sound';
+import { shareVisualScoreCard } from '../utils/shareCard';
+import { isDailyReminderEnabled, setDailyReminder } from '../utils/notifications';
 
 interface Props {
   empires: Empire[];
@@ -26,6 +28,8 @@ export const VaultConquest: React.FC<Props> = ({
 }) => {
   const [subTab, setSubTab] = useState<'conquest' | 'cards' | 'quests'>('conquest');
   const [chestReward, setChestReward] = useState<Empire | null>(null);
+  const [reminderOn, setReminderOn] = useState<boolean>(() => isDailyReminderEnabled());
+  const [vaultToast, setVaultToast] = useState('');
 
   const conqueredSet = useMemo(() => new Set(progress.conqueredIds), [progress.conqueredIds]);
   const unlockedCardsSet = useMemo(() => new Set(progress.unlockedCardIds), [progress.unlockedCardIds]);
@@ -110,6 +114,51 @@ export const VaultConquest: React.FC<Props> = ({
               {canClaimChest ? 'Open Imperial Chest!' : `Next Chest at ${nextChestThreshold} XP`}
             </span>
           </button>
+
+          <div className="rank-mini-actions">
+            <button
+              type="button"
+              className={`rank-util-btn ${reminderOn ? 'active' : ''}`}
+              onClick={async () => {
+                sfx.playSelect();
+                const res = await setDailyReminder(!reminderOn, progress.streakDays);
+                setReminderOn(res.enabled);
+                setVaultToast(res.message);
+                setTimeout(() => setVaultToast(''), 3000);
+              }}
+              title="Toggle daily 19:30 notification reminder"
+            >
+              {reminderOn ? <Bell size={14} /> : <BellOff size={14} />}
+              <span>{reminderOn ? '19:30 Reminder ON' : 'Daily Reminder'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="rank-util-btn share"
+              onClick={async () => {
+                sfx.playSelect();
+                const res = await shareVisualScoreCard({
+                  headline: 'World Conquest Progress',
+                  bigValue: `${conqueredEmpires.length} / ${empires.length}`,
+                  subValue: `${pct}% of World History Illuminated`,
+                  rankBadge: rank.badge,
+                  rankTitle: rank.title,
+                  xp: progress.xp,
+                  conqueredCount: conqueredEmpires.length,
+                  totalEmpires: empires.length,
+                  bestStreak: Math.max(progress.bestStreak, progress.bestBiggerStreak),
+                  shareText: `⏳ I reached ${rank.badge} ${rank.title} (${progress.xp} XP) and conquered ${conqueredEmpires.length}/${empires.length} Empires in Echo Of Time!`,
+                });
+                setVaultToast(res === 'shared' ? 'Conquest Card Shared!' : 'Conquest Card Saved!');
+                setTimeout(() => setVaultToast(''), 2500);
+              }}
+              title="Share Visual Imperial Rank Card"
+            >
+              <Share2 size={14} />
+              <span>Share Card</span>
+            </button>
+          </div>
+          {vaultToast && <span className="vault-mini-toast">{vaultToast}</span>}
         </div>
       </div>
 
