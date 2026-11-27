@@ -8,6 +8,8 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -62,3 +64,17 @@ jobs:
         with:
           name: EchoOfTime-GooglePlay-AAB
           path: android/app/build/outputs/bundle/release/*.aab
+
+      - name: Publish Direct One-Click APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk EchoOfTime.apk
+          cp android/app/build/outputs/bundle/release/*.aab EchoOfTime-PlayStore.aab
+          if gh release view v1.0-latest >/dev/null 2>&1; then
+            gh release upload v1.0-latest EchoOfTime.apk EchoOfTime-PlayStore.aab --clobber
+          else
+            gh release create v1.0-latest EchoOfTime.apk EchoOfTime-PlayStore.aab \
+              --title "Echo Of Time — Android APK & Play Store AAB" \
+              --notes "Direct one-click installable EchoOfTime.apk (no GitHub login or ZIP extraction required)."
+          fi
